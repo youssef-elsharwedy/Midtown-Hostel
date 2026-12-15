@@ -29,8 +29,34 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+      plugins: [
+        {
+          name: 'disable-vite-client-hmr-ws',
+          transform(code, id) {
+            if (
+              id.includes('vite/dist/client/client.mjs') ||
+              code.includes('createWebSocketModuleRunnerTransport')
+            ) {
+              const startMarker =
+                'const transport = normalizeModuleRunnerTransport((() => {';
+              const endMarker = '})());';
+              const startIdx = code.indexOf(startMarker);
+              const endIdx =
+                startIdx >= 0 ? code.indexOf(endMarker, startIdx) : -1;
+              if (startIdx >= 0 && endIdx > startIdx) {
+                return (
+                  code.slice(0, startIdx) +
+                  'const transport = normalizeModuleRunnerTransport({ connect() {}, async disconnect() {}, send() {}, async invoke() { return { result: undefined }; } });' +
+                  code.slice(endIdx + endMarker.length)
+                );
+              }
+            }
+            return null;
+          },
+        },
+      ],
     });
     app.use(vite.middlewares);
   } else {

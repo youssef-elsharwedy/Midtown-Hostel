@@ -64,7 +64,7 @@ export function PortalShell<T extends string = string>({
   return (
     <div className="min-h-screen flex bg-stone-50 dark:bg-zinc-950 text-stone-900 dark:text-stone-100">
       <aside
-        className={`hidden md:flex flex-col border-e border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all duration-200 ${
+        className={`no-print hidden md:flex flex-col border-e border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all duration-200 ${
           collapsed ? 'w-16' : 'w-64'
         }`}
       >
@@ -117,7 +117,7 @@ export function PortalShell<T extends string = string>({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-4 sm:px-6 border-b border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between gap-4">
+        <header className="no-print h-16 px-4 sm:px-6 border-b border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -161,7 +161,7 @@ export function PortalShell<T extends string = string>({
         </header>
 
         {mobileNav && (
-          <div className="md:hidden border-b border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 flex flex-wrap gap-2">
+          <div className="no-print md:hidden border-b border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 flex flex-wrap gap-2">
             {navItems.map((item) => (
               <Button
                 key={item.id}

@@ -161,6 +161,56 @@ export interface UiDictionary {
     backToRooms: string;
     backHome: string;
   };
+  pwa: {
+    installApp: string;
+    installIos: string;
+    iosTitle: string;
+    iosStep1: string;
+    iosStep2: string;
+    offlineBanner: string;
+  };
+  cookies: {
+    title: string;
+    summary: string;
+    acceptAll: string;
+    essentialOnly: string;
+    customize: string;
+    drawerTitle: string;
+    savePreferences: string;
+    manageLink: string;
+    alwaysActive: string;
+    categories: {
+      essentialTitle: string;
+      essentialDesc: string;
+      preferencesTitle: string;
+      preferencesDesc: string;
+      mapsTitle: string;
+      mapsDesc: string;
+      analyticsTitle: string;
+      analyticsDesc: string;
+    };
+  };
+  documents: {
+    downloadPdf: string;
+    printReceipt: string;
+    printReport: string;
+    exportExcel: string;
+    exportFullWorkbook: string;
+    exportPdfReport: string;
+    exportCsv: string;
+    reset: string;
+    resetFilters: string;
+    resetForm: string;
+    folioTitle: string;
+    issuedAt: string;
+    statementPdf: string;
+    statementExcel: string;
+    exportFinancialCsv: string;
+    viewType: string;
+    amenitiesMatrix: string;
+    compareLimitHint: string;
+    clearCompare: string;
+  };
 }
 
 const AR: UiDictionary = {
@@ -324,6 +374,57 @@ const AR: UiDictionary = {
     backToRooms: 'العودة إلى الغرف',
     backHome: 'العودة للرئيسية',
   },
+  pwa: {
+    installApp: 'تثبيت التطبيق',
+    installIos: 'تثبيت على iOS',
+    iosTitle: 'تثبيت التطبيق على iPhone / iPad',
+    iosStep1: '١. اضغط على زر المشاركة (Share) في شريط متصفح Safari.',
+    iosStep2: '٢. مرّر للأسفل واضغط على "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).',
+    offlineBanner: 'وضع عدم الاتصال — يتم عرض البيانات المخزنة مؤقتاً',
+  },
+  cookies: {
+    title: 'تفضيلات الخصوصية وملفات الارتباط',
+    summary:
+      'نستخدم ملفات تعريف الارتباط الأساسية لتأمين حجزك وتذكر لغتك ومظهرك المفضل، مع خيارات مخصصة لتحسين تجربة خرائط القاهرة والعروض.',
+    acceptAll: 'قبول الكل',
+    essentialOnly: 'الأساسية فقط',
+    customize: 'تخصيص التفضيلات',
+    drawerTitle: 'تخصيص ملفات الارتباط',
+    savePreferences: 'حفظ التفضيلات',
+    manageLink: 'إعدادات ملفات الارتباط',
+    alwaysActive: 'مفعّل دائماً',
+    categories: {
+      essentialTitle: 'الأساسية والأمان',
+      essentialDesc: 'ضرورية لجلسة تسجيل الدخول، حماية CSRF، وإتمام الحجوزات الفندقية.',
+      preferencesTitle: 'تفضيلات اللغة والمظهر',
+      preferencesDesc: 'تحفظ لغتك المختارة واتجاه العرض (RTL/LTR) والوضع الداكن أو الفاتح.',
+      mapsTitle: 'الخرائط التفاعلية والمسارات',
+      mapsDesc: 'تدعم خرائط جوجل التفاعلية لوسط القاهرة واكتشاف المعالم القريبة.',
+      analyticsTitle: 'تحليلات الإقامة والعروض',
+      analyticsDesc: 'تساعدنا في تحسين توفر الغرف والعروض الموسمية دون تتبع هويتك الشخصية.',
+    },
+  },
+  documents: {
+    downloadPdf: 'تحميل PDF',
+    printReceipt: 'طباعة الإيصال',
+    printReport: 'طباعة التقرير',
+    exportExcel: 'تصدير Excel',
+    exportFullWorkbook: 'تصدير مصنف العمليات (Excel)',
+    exportPdfReport: 'تقرير العمليات (PDF)',
+    exportCsv: 'تصدير CSV',
+    reset: 'إعادة ضبط',
+    resetFilters: 'إعادة ضبط الفلاتر',
+    resetForm: 'تفريغ النموذج',
+    folioTitle: 'فاتورة وإيصال إقامة فندقية',
+    issuedAt: 'تاريخ الإصدار',
+    statementPdf: 'كشف حساب PDF',
+    statementExcel: 'تصدير Excel',
+    exportFinancialCsv: 'الملخص المالي CSV',
+    viewType: 'الإطلالة',
+    amenitiesMatrix: 'مقارنة المرافق والتجهيزات',
+    compareLimitHint: 'اختر ٢ إلى ٣ غرف للمقارنة جنباً إلى جنب',
+    clearCompare: 'مسح المقارنة',
+  },
 };
 
 const EN: UiDictionary = {
@@ -485,6 +586,57 @@ const EN: UiDictionary = {
     privacyTitle: 'Privacy Policy & Data Protection',
     backToRooms: 'Back to Rooms',
     backHome: 'Back to Home',
+  },
+  pwa: {
+    installApp: 'Install App',
+    installIos: 'Install on iOS',
+    iosTitle: 'Install on iPhone / iPad',
+    iosStep1: '1. Tap the Share button in the Safari toolbar.',
+    iosStep2: '2. Scroll down and tap Add to Home Screen.',
+    offlineBanner: 'Offline Mode — Showing cached hotel catalog',
+  },
+  cookies: {
+    title: 'Privacy & Cookie Preferences',
+    summary:
+      'We use essential cookies to secure your reservations and remember your language and theme, alongside optional preferences for Downtown Cairo maps and tailored offers.',
+    acceptAll: 'Accept All',
+    essentialOnly: 'Essential Only',
+    customize: 'Customize',
+    drawerTitle: 'Customize Cookie Preferences',
+    savePreferences: 'Save Preferences',
+    manageLink: 'Cookie Preferences',
+    alwaysActive: 'Always Active',
+    categories: {
+      essentialTitle: 'Essential & Security',
+      essentialDesc: 'Required for authentication sessions, reservation checkout, and security tokens.',
+      preferencesTitle: 'Language & Theme Memory',
+      preferencesDesc: 'Remembers your selected language, RTL/LTR layout, and light or dark mode.',
+      mapsTitle: 'Interactive Cairo Maps',
+      mapsDesc: 'Enables interactive Downtown Cairo landmark exploration and walking/driving routes.',
+      analyticsTitle: 'Stay Insights & Offers',
+      analyticsDesc: 'Helps refine seasonal room rates and concierge recommendations without personal tracking.',
+    },
+  },
+  documents: {
+    downloadPdf: 'Download PDF',
+    printReceipt: 'Print Receipt',
+    printReport: 'Print Report',
+    exportExcel: 'Export Excel',
+    exportFullWorkbook: 'Full Operations Workbook (.xlsx)',
+    exportPdfReport: 'Operations Report (PDF)',
+    exportCsv: 'Export CSV',
+    reset: 'Reset',
+    resetFilters: 'Reset Filters',
+    resetForm: 'Reset Form',
+    folioTitle: 'Hotel Folio & Receipt',
+    issuedAt: 'Issued',
+    statementPdf: 'Statement PDF',
+    statementExcel: 'Export Excel',
+    exportFinancialCsv: 'Financial Summary CSV',
+    viewType: 'View',
+    amenitiesMatrix: 'Amenities & In-Room Features',
+    compareLimitHint: 'Select 2–3 rooms to compare side by side',
+    clearCompare: 'Clear Selection',
   },
 };
 

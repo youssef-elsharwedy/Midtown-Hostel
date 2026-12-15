@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Globe, LogIn, LogOut, Moon, Shield, Sun, User, Users } from 'lucide-react';
+import { Calendar, Globe, LogIn, LogOut, Moon, RotateCcw, Shield, Sun, User, Users } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { LOCALE_OPTIONS } from '../../i18n/translations.ts';
 import type { LocaleCode } from '../../types/hotel.ts';
+import { PWAInstallButton } from '../shared/PwaControls.tsx';
 import { Button, DatePicker, Dropdown, Field, SegmentedTabs, SurfaceCard } from '../ui/index.ts';
 
 const HERO_SLIDES = [
@@ -56,6 +57,18 @@ export function HeroAndToolbar({ onScrollToRooms }: { onScrollToRooms: () => voi
     }
   };
 
+  const defaultCheckIn = addDays(todayIso, 7);
+  const defaultCheckOut = addDays(todayIso, 10);
+  const isSearchDirty =
+    draftCheckIn !== defaultCheckIn || draftCheckOut !== defaultCheckOut || draftGuests !== 2;
+
+  const handleResetSearch = () => {
+    setDraftCheckIn(defaultCheckIn);
+    setDraftCheckOut(defaultCheckOut);
+    setDraftGuests(2);
+    setSearchParams(defaultCheckIn, defaultCheckOut, 2);
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchParams(draftCheckIn, draftCheckOut, draftGuests);
@@ -82,28 +95,51 @@ export function HeroAndToolbar({ onScrollToRooms }: { onScrollToRooms: () => voi
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
 
         <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-14 sm:pb-16">
-          <p className="text-xs sm:text-sm text-amber-200/95 font-medium mb-3">
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="text-xs sm:text-sm text-amber-200/95 font-medium mb-3"
+          >
             {t.hero.kicker}
-          </p>
-          <h1
+          </motion.p>
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="font-display text-white font-semibold tracking-tight leading-[1.12] max-w-3xl"
             style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)', textWrap: 'balance' }}
           >
             {t.hero.headline}
-          </h1>
-          <p className="mt-4 text-sm sm:text-base text-stone-200 max-w-2xl leading-relaxed">
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-4 text-sm sm:text-base text-stone-200 max-w-2xl leading-relaxed"
+          >
             {t.hero.subheadline}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          </motion.p>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-6 flex flex-wrap items-center gap-4"
+          >
             <Button size="lg" onClick={onScrollToRooms}>
               {t.nav.bookNow}
             </Button>
             <span className="text-xs sm:text-sm text-stone-300">{t.hero.checkInOutNote}</span>
-          </div>
+          </motion.div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 space-y-4"
+      >
         <SurfaceCard className="shadow-lg p-4 sm:p-5">
           <form
             onSubmit={handleSearch}
@@ -146,9 +182,22 @@ export function HeroAndToolbar({ onScrollToRooms }: { onScrollToRooms: () => voi
               />
             </Field>
 
-            <Button type="submit" variant="secondary" className="w-full">
-              {t.hero.checkAvailability}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button type="submit" variant="secondary" className="flex-1">
+                {t.hero.checkAvailability}
+              </Button>
+              {isSearchDirty && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetSearch}
+                  title={t.documents.reset}
+                  aria-label={t.documents.reset}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
           </form>
         </SurfaceCard>
 
@@ -199,6 +248,8 @@ export function HeroAndToolbar({ onScrollToRooms }: { onScrollToRooms: () => voi
               )}
             </Button>
 
+            <PWAInstallButton />
+
             {dbUser ? (
               <div className="flex items-center gap-2">
                 <Button
@@ -226,7 +277,7 @@ export function HeroAndToolbar({ onScrollToRooms }: { onScrollToRooms: () => voi
             )}
           </div>
         </SurfaceCard>
-      </div>
+      </motion.div>
     </section>
   );
 }

@@ -1,8 +1,10 @@
 import { Globe, Menu, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { LOCALE_OPTIONS } from '../../i18n/translations.ts';
 import type { LocaleCode, PublicPageId } from '../../types/hotel.ts';
+import { PWAInstallButton } from '../shared/PwaControls.tsx';
 import { Button, Drawer, Dropdown, SegmentedTabs } from '../ui/index.ts';
 
 interface PublicHeaderProps {
@@ -52,7 +54,7 @@ export function PublicHeader({ onNavigatePage, onStartBooking }: PublicHeaderPro
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${
+        className={`no-print fixed top-0 inset-x-0 z-40 transition-colors duration-200 ${
           solidHeader
             ? 'bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-b border-stone-200 dark:border-zinc-800 text-stone-900 dark:text-stone-100'
             : 'bg-gradient-to-b from-black/65 to-transparent text-white'
@@ -75,11 +77,18 @@ export function PublicHeader({ onNavigatePage, onStartBooking }: PublicHeaderPro
                   key={item.page}
                   type="button"
                   onClick={() => handleNav(item.page, item.section)}
-                  className={`whitespace-nowrap shrink-0 hover:underline underline-offset-4 decoration-amber-600 transition-colors cursor-pointer py-1 ${
-                    active ? 'underline font-semibold' : ''
+                  className={`relative whitespace-nowrap shrink-0 transition-colors cursor-pointer py-1 ${
+                    active ? 'font-semibold' : 'hover:opacity-80'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="public-nav-underline"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-amber-600 rounded-full"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -133,6 +142,8 @@ export function PublicHeader({ onNavigatePage, onStartBooking }: PublicHeaderPro
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </Button>
             </div>
+
+            <PWAInstallButton fullWidth />
 
             {dbUser ? (
               <Button

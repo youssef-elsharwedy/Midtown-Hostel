@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, CreditCard, Lock, Plane, Printer, Tag, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, CreditCard, FileDown, Lock, Plane, Printer, RotateCcw, Tag, Users } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { pickLocalized } from '../../i18n/translations.ts';
+import { downloadBookingFolioPdf } from '../../lib/documents.ts';
 import { authFetch } from '../../lib/firebase.ts';
 import type { BookingDTO, RoomTypeDTO } from '../../types/hotel.ts';
 import { SafeImage } from '../shared/FacilityIcon.tsx';
+import { triggerBookingReceiptPrint } from '../shared/PrintReceiptHost.tsx';
 import {
   Button,
   DatePicker,
@@ -187,6 +189,18 @@ export function BookingCheckoutSection({ selectedRoom, onSelectRoom }: BookingCh
     }
   };
 
+  const handleResetCheckoutForm = () => {
+    setSpecialRequests('');
+    setArrivalTime(ARRIVAL_OPTIONS[1].value);
+    setAirportTransfer(false);
+    setPromoCode('');
+    setDiscountUsd(0);
+    setAppliedPromo(null);
+    setPaymentProvider('PAYMOB_CARD');
+    setGuestPhone(dbUser?.phone ?? '');
+    notify(t.documents.resetForm, 'info');
+  };
+
   if (!activeRoom) return null;
 
   return (
@@ -250,9 +264,19 @@ export function BookingCheckoutSection({ selectedRoom, onSelectRoom }: BookingCh
             </div>
             <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
               <Button onClick={() => setPortal('guest')}>{t.booking.manageInPortal}</Button>
-              <Button variant="outline" onClick={() => window.print()}>
+              <Button
+                variant="outline"
+                onClick={() => downloadBookingFolioPdf(confirmedBooking, settings)}
+              >
+                <FileDown className="w-4 h-4" />
+                <span>{t.documents.downloadPdf}</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => triggerBookingReceiptPrint(confirmedBooking)}
+              >
                 <Printer className="w-4 h-4" />
-                <span>Print</span>
+                <span>{t.documents.printReceipt}</span>
               </Button>
               <Button variant="outline" onClick={() => setConfirmedBooking(null)}>
                 {t.nav.bookNow}
@@ -391,9 +415,22 @@ export function BookingCheckoutSection({ selectedRoom, onSelectRoom }: BookingCh
                 </Field>
 
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 dark:border-zinc-800">
-                  <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>TLS Encrypted · Instant Confirmation</span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>TLS Encrypted · Instant Confirmation</span>
+                    </div>
+                    {(specialRequests || airportTransfer || appliedPromo) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleResetCheckoutForm}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t.documents.resetForm}</span>
+                      </Button>
+                    )}
                   </div>
 
                   {dbUser ? (

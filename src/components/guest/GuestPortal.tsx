@@ -1,20 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarCheck,
+  FileDown,
+  FileSpreadsheet,
   FileText,
   Home,
   LogIn,
   MessageSquarePlus,
   Pencil,
   Printer,
+  RotateCcw,
   ShieldAlert,
   UserCog,
   Wifi,
 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { LOCALE_OPTIONS, pickLocalized } from '../../i18n/translations.ts';
+import {
+  downloadBookingFolioPdf,
+  downloadGuestInvoicesPdf,
+  exportGuestInvoicesExcel,
+} from '../../lib/documents.ts';
 import { authFetch } from '../../lib/firebase.ts';
 import type { BookingDTO, BookingStatus, LocaleCode, ReviewDTO } from '../../types/hotel.ts';
+import { triggerBookingReceiptPrint } from '../shared/PrintReceiptHost.tsx';
 import {
   Button,
   ConfirmDialog,
@@ -431,6 +440,22 @@ export function GuestPortal() {
                       <Button
                         size="sm"
                         variant="outline"
+                        onClick={() => downloadBookingFolioPdf(upcomingStay, settings)}
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>{t.documents.downloadPdf}</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => triggerBookingReceiptPrint(upcomingStay)}
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>{t.documents.printReceipt}</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() =>
                           handleSaveRequests(
                             upcomingStay.id,
@@ -481,17 +506,29 @@ export function GuestPortal() {
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold">
                   {t.guest.myBookings}
                 </h1>
-                <SegmentedTabs<BookingFilter>
-                  value={bookingFilter}
-                  onChange={setBookingFilter}
-                  items={[
-                    { value: 'ALL', label: t.sections.filterAll },
-                    { value: 'CONFIRMED', label: 'CONFIRMED' },
-                    { value: 'PENDING', label: 'PENDING' },
-                    { value: 'COMPLETED', label: 'COMPLETED' },
-                    { value: 'CANCELLED', label: 'CANCELLED' },
-                  ]}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <SegmentedTabs<BookingFilter>
+                    value={bookingFilter}
+                    onChange={setBookingFilter}
+                    items={[
+                      { value: 'ALL', label: t.sections.filterAll },
+                      { value: 'CONFIRMED', label: 'CONFIRMED' },
+                      { value: 'PENDING', label: 'PENDING' },
+                      { value: 'COMPLETED', label: 'COMPLETED' },
+                      { value: 'CANCELLED', label: 'CANCELLED' },
+                    ]}
+                  />
+                  {bookingFilter !== 'ALL' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setBookingFilter('ALL')}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{t.documents.reset}</span>
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {loading ? (
@@ -562,14 +599,40 @@ export function GuestPortal() {
 
           {tab === 'invoices' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold">
                   {t.guest.invoices}
                 </h1>
-                <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  <Printer className="w-4 h-4" />
-                  <span>Print All</span>
-                </Button>
+                <div className="no-print flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={bookings.length === 0}
+                    onClick={() => exportGuestInvoicesExcel(bookings, locale)}
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>{t.documents.statementExcel}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={bookings.length === 0}
+                    onClick={() =>
+                      downloadGuestInvoicesPdf(
+                        bookings,
+                        dbUser.fullName || dbUser.email,
+                        settings,
+                      )
+                    }
+                  >
+                    <FileDown className="w-4 h-4" />
+                    <span>{t.documents.statementPdf}</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => window.print()}>
+                    <Printer className="w-4 h-4" />
+                    <span>{t.documents.printReport}</span>
+                  </Button>
+                </div>
               </div>
 
               <DataTable
@@ -618,9 +681,29 @@ export function GuestPortal() {
                     header: 'Folio',
                     align: 'end',
                     render: (b) => (
-                      <Button size="sm" variant="outline" onClick={() => setInvoiceBooking(b)}>
-                        View Folio
-                      </Button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => setInvoiceBooking(b)}>
+                          View
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => downloadBookingFolioPdf(b, settings)}
+                          title={t.documents.downloadPdf}
+                          aria-label={t.documents.downloadPdf}
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => triggerBookingReceiptPrint(b)}
+                          title={t.documents.printReceipt}
+                          aria-label={t.documents.printReceipt}
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
                     ),
                   },
                 ]}
@@ -925,10 +1008,22 @@ export function GuestPortal() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => downloadBookingFolioPdf(invoiceBooking, settings)}
+              >
+                <FileDown className="w-4 h-4" />
+                <span>{t.documents.downloadPdf}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => triggerBookingReceiptPrint(invoiceBooking)}
+              >
                 <Printer className="w-4 h-4" />
-                <span>Print Folio</span>
+                <span>{t.documents.printReceipt}</span>
               </Button>
             </div>
           </div>

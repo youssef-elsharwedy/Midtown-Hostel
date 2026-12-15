@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { HelpCircle, Mail, Phone, Search } from 'lucide-react';
+import { FileDown, HelpCircle, Mail, Phone, Printer, RotateCcw, Search } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { pickLocalized } from '../../i18n/translations.ts';
+import { downloadBookingFolioPdf } from '../../lib/documents.ts';
 import type { PublicBookingLookupDTO } from '../../types/hotel.ts';
+import { triggerBookingReceiptPrint } from '../shared/PrintReceiptHost.tsx';
 import {
   Accordion,
   Button,
@@ -196,7 +198,7 @@ export function HelpCenterPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-8 space-y-6">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
+          <div className="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-stone-400 absolute top-3 start-3 pointer-events-none" />
               <Input
@@ -207,6 +209,19 @@ export function HelpCenterPage() {
                 className="ps-9"
               />
             </div>
+            {(query || category !== 'all') && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery('');
+                  setCategory('all');
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t.documents.resetFilters}</span>
+              </Button>
+            )}
           </div>
 
           <SegmentedTabs<FaqCategory>
@@ -274,7 +289,7 @@ export function HelpCenterPage() {
             )}
 
             {lookupResult && (
-              <div className="pt-4 border-t border-stone-200 dark:border-zinc-800 space-y-2 text-xs tabular-nums">
+              <div className="pt-4 border-t border-stone-200 dark:border-zinc-800 space-y-2.5 text-xs tabular-nums">
                 <div className="flex items-center justify-between">
                   <span className="font-mono-tabular font-semibold">{lookupResult.bookingRef}</span>
                   <StatusText status={lookupResult.status} />
@@ -289,6 +304,37 @@ export function HelpCenterPage() {
                 <p className="font-semibold text-amber-800 dark:text-amber-400">
                   ${lookupResult.totalPriceUsd}
                 </p>
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => downloadBookingFolioPdf(lookupResult, settings)}
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>{t.documents.downloadPdf}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => triggerBookingReceiptPrint(lookupResult)}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{t.documents.printReceipt}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setLookupRef('');
+                      setLookupEmail('');
+                      setLookupResult(null);
+                      setLookupError(null);
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{t.documents.reset}</span>
+                  </Button>
+                </div>
               </div>
             )}
           </SurfaceCard>

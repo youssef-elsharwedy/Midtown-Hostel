@@ -12,20 +12,36 @@ import {
   BedDouble,
   ClipboardList,
   Download,
+  FileDown,
   FileEdit,
+  FileSpreadsheet,
   History,
   Inbox,
   LayoutDashboard,
   LogIn,
   MessageSquare,
   Plus,
+  Printer,
+  RotateCcw,
   Search,
   Settings,
   Users,
 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { LOCALE_OPTIONS, pickLocalized } from '../../i18n/translations.ts';
+import {
+  downloadAdminReportPdf,
+  downloadBookingFolioPdf,
+  exportAdminOperationsWorkbook,
+  exportBookingsCsv,
+  exportBookingsExcel,
+  exportFinancialSummaryCsv,
+} from '../../lib/documents.ts';
 import { authFetch } from '../../lib/firebase.ts';
+import {
+  triggerAdminReportPrint,
+  triggerBookingReceiptPrint,
+} from '../shared/PrintReceiptHost.tsx';
 import type {
   AdminOverviewDTO,
   AuditLogDTO,
@@ -140,6 +156,8 @@ export function AdminDashboard() {
 
   const [bookingSearch, setBookingSearch] = useState('');
   const [bookingStatusFilter, setBookingStatusFilter] = useState<'ALL' | BookingStatus>('ALL');
+  const [bookingDateFrom, setBookingDateFrom] = useState('');
+  const [bookingDateTo, setBookingDateTo] = useState('');
   const [bookingView, setBookingView] = useState<'kanban' | 'table'>('kanban');
   const [inspectedBooking, setInspectedBooking] = useState<BookingDTO | null>(null);
   const [deskModalOpen, setDeskModalOpen] = useState(false);
@@ -267,6 +285,8 @@ export function AdminDashboard() {
     const q = bookingSearch.trim().toLowerCase();
     return bookings.filter((b) => {
       if (bookingStatusFilter !== 'ALL' && b.status !== bookingStatusFilter) return false;
+      if (bookingDateFrom && b.checkIn < bookingDateFrom) return false;
+      if (bookingDateTo && b.checkIn > bookingDateTo) return false;
       if (!q) return true;
       return (
         b.bookingRef.toLowerCase().includes(q) ||
@@ -274,7 +294,21 @@ export function AdminDashboard() {
         b.guestEmail.toLowerCase().includes(q)
       );
     });
-  }, [bookings, bookingSearch, bookingStatusFilter]);
+  }, [bookings, bookingSearch, bookingStatusFilter, bookingDateFrom, bookingDateTo]);
+
+  const hasBookingFilters = Boolean(
+    bookingSearch.trim() ||
+      bookingStatusFilter !== 'ALL' ||
+      bookingDateFrom ||
+      bookingDateTo,
+  );
+
+  const resetBookingFilters = () => {
+    setBookingSearch('');
+    setBookingStatusFilter('ALL');
+    setBookingDateFrom('');
+    setBookingDateTo('');
+  };
 
   const todayArrivals = useMemo(
     () => bookings.filter((b) => b.checkIn === todayIso && b.status !== 'CANCELLED'),
@@ -497,19 +531,40 @@ export function AdminDashboard() {
     }
   };
 
-  const exportBookingsCsv = () => {
-    const header = ['BookingRef', 'GuestName', 'Email', 'CheckIn', 'CheckOut', 'TotalUSD', 'Status'];
-    const lines = filteredBookings.map((b) =>
-      [b.bookingRef, `"${b.guestName}"`, b.guestEmail, b.checkIn, b.checkOut, b.totalPriceUsd, b.status].join(','),
-    );
-    const csv = [header.join(','), ...lines].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `midtown-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleExportWorkbook = () => {
+    exportAdminOperationsWorkbook({
+      overview,
+      bookings: filteredBookings,
+      rooms,
+      roomTypes,
+      seasonalRates,
+      coupons,
+      inquiries,
+      reviews,
+      auditLogs,
+      locale,
+    });
+    notify(t.documents.exportFullWorkbook, 'success');
+  };
+
+  const handleExportExcel = () => {
+    exportBookingsExcel(filteredBookings, locale);
+    notify(t.documents.exportExcel, 'success');
+  };
+
+  const handleExportPdfReport = () => {
+    downloadAdminReportPdf(overview, filteredBookings, settings);
+    notify(t.documents.exportPdfReport, 'success');
+  };
+
+  const handleExportCsv = () => {
+    exportBookingsCsv(filteredBookings, locale);
+    notify(t.admin.exportCsv, 'success');
+  };
+
+  const handleExportFinancialCsv = () => {
+    exportFinancialSummaryCsv(overview, filteredBookings, locale);
+    notify(t.documents.exportFinancialCsv, 'success');
   };
 
   const navItems = [
@@ -547,10 +602,24 @@ export function AdminDashboard() {
         </Button>
       }
       headerActions={
-        <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={exportBookingsCsv}>
-          <Download className="w-3.5 h-3.5" />
-          <span>{t.admin.exportCsv}</span>
-        </Button>
+        <div className="hidden lg:flex items-center gap-1.5">
+          <Button variant="outline" size="sm" onClick={handleExportExcel}>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>{t.documents.exportExcel}</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportPdfReport}>
+            <FileDown className="w-3.5 h-3.5" />
+            <span>PDF</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportCsv}>
+            <Download className="w-3.5 h-3.5" />
+            <span>{t.admin.exportCsv}</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportFinancialCsv}>
+            <Download className="w-3.5 h-3.5" />
+            <span>{t.documents.exportFinancialCsv}</span>
+          </Button>
+        </div>
       }
     >
       {authLoading ? (
@@ -581,6 +650,36 @@ export function AdminDashboard() {
         <>
           {tab === 'overview' && overview && (
             <div className="space-y-8">
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-200 dark:border-zinc-800">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold">{t.admin.overview}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={handleExportFinancialCsv}>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t.documents.exportFinancialCsv}</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleExportCsv}>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t.admin.exportCsv}</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleExportWorkbook}>
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>{t.documents.exportFullWorkbook}</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleExportPdfReport}>
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>{t.documents.exportPdfReport}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => triggerAdminReportPrint(overview, filteredBookings)}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{t.documents.printReport}</span>
+                  </Button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                 <StatCard
                   label={t.admin.occupancy}
@@ -675,44 +774,105 @@ export function AdminDashboard() {
 
           {tab === 'bookings' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-3 flex-1">
-                  <div className="relative flex-1 min-w-[200px] max-w-xs">
-                    <Search className="w-4 h-4 text-stone-400 absolute top-3 start-3 pointer-events-none" />
-                    <Input
-                      type="text"
-                      value={bookingSearch}
-                      onChange={(e) => setBookingSearch(e.target.value)}
-                      placeholder="Search ref, guest, email..."
-                      className="ps-9 text-xs"
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-3 flex-1">
+                    <div className="relative flex-1 min-w-[200px] max-w-xs">
+                      <Search className="w-4 h-4 text-stone-400 absolute top-3 start-3 pointer-events-none" />
+                      <Input
+                        type="text"
+                        value={bookingSearch}
+                        onChange={(e) => setBookingSearch(e.target.value)}
+                        placeholder="Search ref, guest, email..."
+                        className="ps-9 text-xs"
+                      />
+                    </div>
+                    <SegmentedTabs<'ALL' | BookingStatus>
+                      value={bookingStatusFilter}
+                      onChange={setBookingStatusFilter}
+                      items={[
+                        { value: 'ALL', label: 'All' },
+                        { value: 'PENDING', label: 'PENDING' },
+                        { value: 'CONFIRMED', label: 'CONFIRMED' },
+                        { value: 'COMPLETED', label: 'COMPLETED' },
+                        { value: 'CANCELLED', label: 'CANCELLED' },
+                      ]}
                     />
                   </div>
-                  <SegmentedTabs<'ALL' | BookingStatus>
-                    value={bookingStatusFilter}
-                    onChange={setBookingStatusFilter}
-                    items={[
-                      { value: 'ALL', label: 'All' },
-                      { value: 'PENDING', label: 'PENDING' },
-                      { value: 'CONFIRMED', label: 'CONFIRMED' },
-                      { value: 'COMPLETED', label: 'COMPLETED' },
-                      { value: 'CANCELLED', label: 'CANCELLED' },
-                    ]}
-                  />
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SegmentedTabs<'kanban' | 'table'>
+                      value={bookingView}
+                      onChange={setBookingView}
+                      items={[
+                        { value: 'kanban', label: 'Kanban' },
+                        { value: 'table', label: 'Table' },
+                      ]}
+                    />
+                    <Button size="sm" onClick={() => setDeskModalOpen(true)}>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Desk Booking</span>
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <SegmentedTabs<'kanban' | 'table'>
-                    value={bookingView}
-                    onChange={setBookingView}
-                    items={[
-                      { value: 'kanban', label: 'Kanban' },
-                      { value: 'table', label: 'Table' },
-                    ]}
-                  />
-                  <Button size="sm" onClick={() => setDeskModalOpen(true)}>
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Desk Booking</span>
-                  </Button>
+                <div className="no-print flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-40">
+                      <DatePicker
+                        size="sm"
+                        value={bookingDateFrom}
+                        placeholder="Check-in from"
+                        locale={locale}
+                        onChange={setBookingDateFrom}
+                        ariaLabel="Filter check-in from"
+                      />
+                    </div>
+                    <div className="w-40">
+                      <DatePicker
+                        size="sm"
+                        value={bookingDateTo}
+                        minDate={bookingDateFrom || undefined}
+                        placeholder="Check-in to"
+                        locale={locale}
+                        onChange={setBookingDateTo}
+                        ariaLabel="Filter check-in to"
+                      />
+                    </div>
+                    {hasBookingFilters && (
+                      <Button variant="outline" size="sm" onClick={resetBookingFilters}>
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t.documents.resetFilters}</span>
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>{t.documents.exportExcel}</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportPdfReport}>
+                      <FileDown className="w-3.5 h-3.5" />
+                      <span>PDF</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => triggerAdminReportPrint(overview, filteredBookings)}
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>{t.documents.printReport}</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportCsv}>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{t.admin.exportCsv}</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportFinancialCsv}>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{t.documents.exportFinancialCsv}</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -1233,7 +1393,20 @@ export function AdminDashboard() {
                 }}
               />
 
-              <Button onClick={handleSaveCms}>{t.common.save}</Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button onClick={handleSaveCms}>{t.common.save}</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setCmsPagesDraft(contentPages);
+                    notify(t.documents.reset, 'info');
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t.documents.reset}</span>
+                </Button>
+              </div>
             </SurfaceCard>
           )}
 
@@ -1274,15 +1447,22 @@ export function AdminDashboard() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <h2 className="font-display text-2xl font-semibold">{t.admin.auditLog}</h2>
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-stone-400 absolute top-3 start-3 pointer-events-none" />
-                  <Input
-                    type="text"
-                    value={auditSearch}
-                    onChange={(e) => setAuditSearch(e.target.value)}
-                    placeholder="Filter action, actor..."
-                    className="ps-9 text-xs"
-                  />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="w-4 h-4 text-stone-400 absolute top-3 start-3 pointer-events-none" />
+                    <Input
+                      type="text"
+                      value={auditSearch}
+                      onChange={(e) => setAuditSearch(e.target.value)}
+                      placeholder="Filter action, actor..."
+                      className="ps-9 text-xs"
+                    />
+                  </div>
+                  {auditSearch && (
+                    <Button variant="outline" size="sm" onClick={() => setAuditSearch('')}>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
                 </div>
               </div>
               <DataTable
@@ -1378,9 +1558,31 @@ export function AdminDashboard() {
                     ariaLabel="Airport transfer fee"
                   />
                 </Field>
-                <Button type="submit" disabled={!isSuperAdmin}>
-                  {t.common.save}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="submit" disabled={!isSuperAdmin}>
+                    {t.common.save}
+                  </Button>
+                  {settings && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setSettingsDraft({
+                          brandName: settings.brandName,
+                          checkInTime: settings.checkInTime,
+                          checkOutTime: settings.checkOutTime,
+                          contactEmail: settings.contactEmail,
+                          contactPhone: settings.contactPhone,
+                          airportTransferFeeUsd: settings.airportTransferFeeUsd,
+                        });
+                        notify(t.documents.reset, 'info');
+                      }}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{t.documents.reset}</span>
+                    </Button>
+                  )}
+                </div>
               </form>
             </SurfaceCard>
           )}
@@ -1452,6 +1654,25 @@ export function AdminDashboard() {
                 ariaLabel="Update reservation status"
               />
             </Field>
+
+            <div className="pt-3 border-t border-stone-200 dark:border-zinc-800 flex flex-wrap justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => downloadBookingFolioPdf(inspectedBooking, settings)}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                <span>{t.documents.downloadPdf}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => triggerBookingReceiptPrint(inspectedBooking)}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t.documents.printReceipt}</span>
+              </Button>
+            </div>
           </div>
         )}
       </Modal>

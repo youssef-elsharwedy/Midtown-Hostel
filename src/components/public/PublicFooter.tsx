@@ -1,11 +1,12 @@
 import { useApp } from '../../contexts/AppContext.tsx';
 import { pickLocalized } from '../../i18n/translations.ts';
+import { openCookiePreferencesDrawer } from '../shared/CookieConsentBanner.tsx';
 
 export function PublicFooter() {
   const { t, locale, settings, setPublicPage, setPortal } = useApp();
 
   return (
-    <footer className="border-t border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12">
+    <footer className="no-print border-t border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
         <div className="space-y-3">
           <h3 className="font-display text-lg font-semibold text-stone-900 dark:text-stone-100">
@@ -90,7 +91,16 @@ export function PublicFooter() {
         <span>
           © {new Date().getFullYear()} {settings?.brandName ?? 'Midtown Suites Cairo'}
         </span>
-        <span>Downtown Cairo · 24-Hour Concierge</span>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={openCookiePreferencesDrawer}
+            className="hover:text-amber-700 dark:hover:text-amber-400 underline underline-offset-4 cursor-pointer"
+          >
+            {t.cookies.manageLink}
+          </button>
+          <span>Downtown Cairo · 24-Hour Concierge</span>
+        </div>
       </div>
     </footer>
   );

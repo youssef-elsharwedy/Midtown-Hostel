@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Scale } from 'lucide-react';
-import { motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, Check, Minus, RotateCcw, Scale, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { pickLocalized } from '../../i18n/translations.ts';
-import type { RoomTypeDTO } from '../../types/hotel.ts';
+import type { AmenityDTO, RoomTypeDTO } from '../../types/hotel.ts';
 import { FacilityIcon, SafeImage } from '../shared/FacilityIcon.tsx';
 import {
   Button,
-  DataTable,
   Dropdown,
   Modal,
   SegmentedTabs,
@@ -76,6 +75,23 @@ export function RoomsSection({ onSelectRoomForBooking, standalone = false }: Roo
     [roomTypes, compareIds],
   );
 
+  const unionAmenities = useMemo(() => {
+    const map = new Map<string, AmenityDTO>();
+    for (const room of compareRoomsList) {
+      for (const am of room.amenities) {
+        if (!map.has(am.code)) {
+          map.set(am.code, am);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }, [compareRoomsList]);
+
+  const maxComparedSize = useMemo(
+    () => Math.max(0, ...compareRoomsList.map((r) => r.sizeM2)),
+    [compareRoomsList],
+  );
+
   const toggleCompare = (roomId: number) => {
     setCompareIds((prev) => {
       if (prev.includes(roomId)) return prev.filter((id) => id !== roomId);
@@ -136,6 +152,21 @@ export function RoomsSection({ onSelectRoomForBooking, standalone = false }: Roo
               <span>
                 {t.sections.compareSelected} ({compareIds.length})
               </span>
+            </Button>
+          )}
+
+          {(filter !== 'all' || sortBy !== 'recommended' || compareIds.length > 0) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setFilter('all');
+                setSortBy('recommended');
+                setCompareIds([]);
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t.documents.resetFilters}</span>
             </Button>
           )}
         </div>
@@ -277,6 +308,64 @@ export function RoomsSection({ onSelectRoomForBooking, standalone = false }: Roo
         </div>
       )}
 
+      <AnimatePresence>
+        {compareRoomsList.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.2 }}
+            className="mt-8 rounded-xl border border-amber-700/30 bg-amber-50/70 dark:bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-4"
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-300">
+                <Scale className="w-4 h-4" />
+                <span>{t.sections.compareRooms} ({compareRoomsList.length}/3)</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {compareRoomsList.map((rm) => (
+                  <span
+                    key={rm.id}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-medium text-stone-800 dark:text-stone-200"
+                  >
+                    <span>{pickLocalized(rm.name, locale)}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(rm.id)}
+                      className="text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 cursor-pointer"
+                      aria-label={`Remove ${pickLocalized(rm.name, locale)}`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              {compareRoomsList.length < 2 && (
+                <span className="text-xs text-stone-600 dark:text-stone-400">
+                  {t.documents.compareLimitHint}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setCompareIds([])}>
+                {t.documents.clearCompare}
+              </Button>
+              <Button
+                size="sm"
+                disabled={compareRoomsList.length < 2}
+                onClick={() => setCompareOpen(true)}
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>
+                  {t.sections.compareSelected} ({compareRoomsList.length})
+                </span>
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <Modal
         open={Boolean(activeRoom)}
         onClose={() => setActiveRoom(null)}
@@ -384,71 +473,190 @@ export function RoomsSection({ onSelectRoomForBooking, standalone = false }: Roo
       </Modal>
 
       <Modal
-        open={compareOpen}
+        open={compareOpen && compareRoomsList.length >= 2}
         onClose={() => setCompareOpen(false)}
         title={t.sections.compareRooms}
-        maxWidthClass="max-w-4xl"
+        subtitle={`${checkIn} → ${checkOut} · ${nights} ${t.booking.nights}`}
+        maxWidthClass="max-w-5xl"
       >
-        <DataTable
-          rows={compareRoomsList}
-          rowKey={(r) => r.id}
-          columns={[
-            {
-              key: 'name',
-              header: t.sections.roomsTitle,
-              render: (r) => <span className="font-semibold">{pickLocalized(r.name, locale)}</span>,
-            },
-            {
-              key: 'size',
-              header: t.common.sqm,
-              align: 'end',
-              render: (r) => `${r.sizeM2} ${t.common.sqm}`,
-            },
-            {
-              key: 'cap',
-              header: t.hero.guests,
-              align: 'end',
-              render: (r) => `${r.capacity} ${t.common.guestsUnit}`,
-            },
-            {
-              key: 'beds',
-              header: 'Beds',
-              render: (r) => pickLocalized(r.bedConfig, locale),
-            },
-            {
-              key: 'balcony',
-              header: t.sections.filterBalcony,
-              render: (r) => (r.hasBalcony ? '✓' : '—'),
-            },
-            {
-              key: 'rate',
-              header: t.sections.perNight,
-              align: 'end',
-              render: (r) => (
-                <span className="font-semibold text-amber-800 dark:text-amber-400">
-                  ${r.effectivePriceUsd ?? r.basePriceUsd}
-                </span>
-              ),
-            },
-            {
-              key: 'action',
-              header: '',
-              align: 'end',
-              render: (r) => (
-                <Button
-                  size="sm"
-                  disabled={(r.availableRoomsCount ?? 0) === 0}
-                  onClick={() => {
-                    setCompareOpen(false);
-                    onSelectRoomForBooking(r);
-                  }}
-                >
-                  {t.sections.selectRoom}
-                </Button>
-              ),
-            },
-          ]}
-        />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-sm tabular-nums">
+            <thead>
+              <tr className="border-b border-stone-200 dark:border-zinc-800 align-top">
+                <th className="w-44 py-3 pe-4 text-start text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {t.sections.roomsTitle}
+                </th>
+                {compareRoomsList.map((r) => {
+                  const nightly = r.effectivePriceUsd ?? r.basePriceUsd;
+                  const stayTotal = Math.round(nightly * nights * 100) / 100;
+                  const available = r.availableRoomsCount ?? 0;
+                  return (
+                    <th key={r.id} className="p-3 text-start align-top min-w-[180px]">
+                      <div className="space-y-2.5">
+                        <div className="aspect-[16/10] rounded-lg overflow-hidden bg-stone-100 dark:bg-zinc-800 relative">
+                          <SafeImage
+                            src={r.imageUrl}
+                            alt={pickLocalized(r.name, locale)}
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleCompare(r.id)}
+                            className="absolute top-1.5 end-1.5 p-1 rounded-md bg-black/60 text-white hover:bg-black/80 cursor-pointer"
+                            aria-label={`Remove ${pickLocalized(r.name, locale)}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug">
+                            {pickLocalized(r.name, locale)}
+                          </p>
+                          <div className="mt-1 flex items-baseline gap-2">
+                            <span className="text-lg font-semibold text-amber-800 dark:text-amber-400">
+                              ${nightly}
+                            </span>
+                            <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
+                              {t.sections.perNight} · ${stayTotal} ({nights} {t.booking.nights})
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[11px] font-medium mt-0.5 ${
+                              available > 0
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-red-700 dark:text-red-400'
+                            }`}
+                          >
+                            {available > 0 ? `${available} ${t.sections.availableLeft}` : t.sections.soldOut}
+                          </p>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          className="w-full"
+                          disabled={available === 0}
+                          onClick={() => {
+                            setCompareOpen(false);
+                            onSelectRoomForBooking(r);
+                          }}
+                        >
+                          {t.sections.selectRoom}
+                        </Button>
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-stone-100 dark:divide-zinc-800/80 text-xs sm:text-sm">
+              <tr>
+                <td className="py-3 pe-4 font-medium text-stone-600 dark:text-stone-400">
+                  {t.common.sqm}
+                </td>
+                {compareRoomsList.map((r) => (
+                  <td key={r.id} className="p-3 font-semibold">
+                    <span
+                      className={
+                        r.sizeM2 === maxComparedSize && maxComparedSize > 0
+                          ? 'text-amber-800 dark:text-amber-400'
+                          : 'text-stone-900 dark:text-stone-100'
+                      }
+                    >
+                      {r.sizeM2} {t.common.sqm}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="py-3 pe-4 font-medium text-stone-600 dark:text-stone-400">
+                  {t.hero.guests}
+                </td>
+                {compareRoomsList.map((r) => (
+                  <td key={r.id} className="p-3 text-stone-800 dark:text-stone-200">
+                    {r.capacity} {t.common.guestsUnit}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="py-3 pe-4 font-medium text-stone-600 dark:text-stone-400">
+                  Beds
+                </td>
+                {compareRoomsList.map((r) => (
+                  <td key={r.id} className="p-3 text-stone-800 dark:text-stone-200">
+                    {pickLocalized(r.bedConfig, locale)}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="py-3 pe-4 font-medium text-stone-600 dark:text-stone-400">
+                  {t.documents.viewType}
+                </td>
+                {compareRoomsList.map((r) => (
+                  <td key={r.id} className="p-3 text-stone-800 dark:text-stone-200">
+                    {r.viewType}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="py-3 pe-4 font-medium text-stone-600 dark:text-stone-400">
+                  {t.sections.filterBalcony}
+                </td>
+                {compareRoomsList.map((r) => (
+                  <td key={r.id} className="p-3">
+                    {r.hasBalcony ? (
+                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Minus className="w-4 h-4 text-stone-400" />
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              {unionAmenities.length > 0 && (
+                <tr className="bg-stone-50/90 dark:bg-zinc-950/60">
+                  <td
+                    colSpan={compareRoomsList.length + 1}
+                    className="py-2.5 px-2 text-xs font-semibold text-stone-700 dark:text-stone-300"
+                  >
+                    {t.documents.amenitiesMatrix}
+                  </td>
+                </tr>
+              )}
+
+              {unionAmenities.map((am) => (
+                <tr key={am.code}>
+                  <td className="py-2.5 pe-4 text-stone-700 dark:text-stone-300">
+                    <div className="flex items-center gap-2">
+                      <FacilityIcon
+                        name={am.icon}
+                        className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0"
+                      />
+                      <span>{pickLocalized(am.name, locale)}</span>
+                    </div>
+                  </td>
+                  {compareRoomsList.map((r) => {
+                    const has = r.amenities.some((item) => item.code === am.code);
+                    return (
+                      <td key={r.id} className="p-2.5">
+                        {has ? (
+                          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Minus className="w-4 h-4 text-stone-400" />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Modal>
     </section>
   );

@@ -111,8 +111,8 @@ export function PoliciesPageView() {
           </div>
           <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400">
             {locale === 'ar'
-              ? 'يمكنك تعديل ملفك أو طلب محو كافة البيانات الشخصية في أي وقت من بوابة الضيوف.'
-              : 'You retain full GDPR control to edit your personal record or permanently erase your account from the Guest Portal.'}
+              ? 'يمكنك تعديل ملفك أو طلب محو كافة البيانات الشخصية في أي وقت من بوابة الضيوف. تستخدم خرائط وسط القاهرة خدمات خرائط جوجل وتخضع لشروط الخدمة الإضافية لخرائط جوجل وسياسة خصوصية جوجل.'
+              : 'You retain full GDPR control to edit your personal record or permanently erase your account from the Guest Portal. Interactive Cairo map features integrate Google Maps and are subject to the Google Maps Additional Terms of Service and Google Privacy Policy.'}
           </p>
         </div>
         <Button variant="outline" onClick={() => setPortal('guest')}>

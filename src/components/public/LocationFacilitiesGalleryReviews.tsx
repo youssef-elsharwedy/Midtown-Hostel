@@ -1,19 +1,11 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, MapPin, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useApp } from '../../contexts/AppContext.tsx';
 import { pickLocalized } from '../../i18n/translations.ts';
+import { DowntownCairoMap } from '../shared/DowntownCairoMap.tsx';
 import { FacilityIcon, SafeImage } from '../shared/FacilityIcon.tsx';
 import { Button, Input, Lightbox, SurfaceCard, Textarea } from '../ui/index.ts';
-
-const CAIRO_LANDMARKS = [
-  { id: 'hotel', nameAr: 'Midtown Suites Cairo', nameEn: 'Midtown Suites Cairo', dist: '0 m', x: 48, y: 52, isHotel: true },
-  { id: 'tahrir', nameAr: 'ميدان التحرير', nameEn: 'Tahrir Square', dist: '450 m · 5 min walk', x: 35, y: 58 },
-  { id: 'museum', nameAr: 'المتحف المصري', nameEn: 'Egyptian Museum', dist: '550 m · 6 min walk', x: 30, y: 42 },
-  { id: 'tower', nameAr: 'برج القاهرة', nameEn: 'Cairo Tower', dist: '1.4 km · 5 min drive', x: 16, y: 48 },
-  { id: 'azhar', nameAr: 'جامع الأزهر', nameEn: 'Al-Azhar Mosque', dist: '2.8 km · 10 min drive', x: 78, y: 44 },
-  { id: 'tulun', nameAr: 'جامع ابن طولون', nameEn: 'Mosque of Ibn Tulun', dist: '3.1 km · 12 min drive', x: 64, y: 78 },
-];
 
 export function LocationFacilitiesGalleryReviews() {
   const {
@@ -28,7 +20,6 @@ export function LocationFacilitiesGalleryReviews() {
     setPublicPage,
     notify,
   } = useApp();
-  const [selectedLandmark, setSelectedLandmark] = useState(CAIRO_LANDMARKS[1]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const [contactForm, setContactForm] = useState({
@@ -110,15 +101,23 @@ export function LocationFacilitiesGalleryReviews() {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {t.sections.whyItems.map((item) => (
-              <SurfaceCard key={item.title} className="p-5 space-y-2">
-                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                  {item.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                  {item.desc}
-                </p>
-              </SurfaceCard>
+            {t.sections.whyItems.map((item, idx) => (
+              <motion.div
+                key={item.title}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.28, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <SurfaceCard className="p-5 space-y-2 h-full">
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </SurfaceCard>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -130,15 +129,23 @@ export function LocationFacilitiesGalleryReviews() {
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-          {amenities.map((am) => (
-            <SurfaceCard key={am.id} className="p-4 flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-stone-100 dark:bg-zinc-800 text-amber-800 dark:text-amber-400 shrink-0">
-                <FacilityIcon name={am.icon} className="w-5 h-5" />
-              </div>
-              <span className="text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200">
-                {pickLocalized(am.name, locale)}
-              </span>
-            </SurfaceCard>
+          {amenities.map((am, idx) => (
+            <motion.div
+              key={am.id}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.24, delay: Math.min(idx * 0.03, 0.22) }}
+            >
+              <SurfaceCard className="p-4 flex items-center gap-3 h-full">
+                <div className="p-2 rounded-lg bg-stone-100 dark:bg-zinc-800 text-amber-800 dark:text-amber-400 shrink-0">
+                  <FacilityIcon name={am.icon} className="w-5 h-5" />
+                </div>
+                <span className="text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200">
+                  {pickLocalized(am.name, locale)}
+                </span>
+              </SurfaceCard>
+            </motion.div>
           ))}
         </div>
       </section>
@@ -163,76 +170,7 @@ export function LocationFacilitiesGalleryReviews() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 relative min-h-[340px] rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-200/70 dark:bg-zinc-900 overflow-hidden">
-              <svg viewBox="0 0 100 100" className="w-full h-full min-h-[340px]" preserveAspectRatio="none">
-                <path
-                  d="M 22 0 Q 26 45 18 100"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="6"
-                  className="text-sky-200/70 dark:text-sky-950/70"
-                />
-                <line x1="0" y1="52" x2="100" y2="48" stroke="currentColor" strokeWidth="0.8" className="text-stone-400/50 dark:text-zinc-700" />
-                <line x1="36" y1="0" x2="34" y2="100" stroke="currentColor" strokeWidth="0.8" className="text-stone-400/50 dark:text-zinc-700" />
-                <line x1="48" y1="0" x2="54" y2="100" stroke="currentColor" strokeWidth="0.6" className="text-stone-400/40 dark:text-zinc-700" />
-                <circle cx="35" cy="58" r="4" fill="none" stroke="currentColor" strokeWidth="0.8" className="text-stone-400 dark:text-zinc-600" />
-              </svg>
-
-              {CAIRO_LANDMARKS.map((lm) => {
-                const active = selectedLandmark.id === lm.id;
-                return (
-                  <button
-                    key={lm.id}
-                    type="button"
-                    onClick={() => setSelectedLandmark(lm)}
-                    style={{ left: `${lm.x}%`, top: `${lm.y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer shadow-sm ${
-                      lm.isHotel
-                        ? 'bg-amber-700 text-white scale-105'
-                        : active
-                          ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-zinc-900'
-                          : 'bg-white dark:bg-zinc-800 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-zinc-700'
-                    }`}
-                  >
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap">
-                      {locale === 'ar' ? lm.nameAr : lm.nameEn}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <SurfaceCard className="lg:col-span-5 p-5 flex flex-col justify-between gap-4">
-              <div className="divide-y divide-stone-100 dark:divide-zinc-800">
-                {CAIRO_LANDMARKS.filter((l) => !l.isHotel).map((lm) => {
-                  const isSel = selectedLandmark.id === lm.id;
-                  return (
-                    <button
-                      key={lm.id}
-                      type="button"
-                      onClick={() => setSelectedLandmark(lm)}
-                      className={`w-full py-3 px-2 flex items-center justify-between text-start transition-colors rounded cursor-pointer ${
-                        isSel ? 'bg-stone-50 dark:bg-zinc-800/70' : 'hover:bg-stone-50 dark:hover:bg-zinc-800/40'
-                      }`}
-                    >
-                      <span className="text-sm font-medium text-stone-900 dark:text-stone-100">
-                        {locale === 'ar' ? lm.nameAr : lm.nameEn}
-                      </span>
-                      <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
-                        {lm.dist}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 border-t border-stone-100 dark:border-zinc-800 pt-3">
-                {locale === 'ar' ? selectedLandmark.nameAr : selectedLandmark.nameEn} —{' '}
-                {selectedLandmark.dist}
-              </p>
-            </SurfaceCard>
-          </div>
+          <DowntownCairoMap variant="compact" />
         </div>
       </section>
 
@@ -243,9 +181,13 @@ export function LocationFacilitiesGalleryReviews() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {mediaAssets.map((asset, i) => (
-            <button
+            <motion.button
               key={asset.id}
               type="button"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.26, delay: Math.min(i * 0.05, 0.2) }}
               onClick={() => setLightboxIndex(i)}
               className={`group relative overflow-hidden rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-100 dark:bg-zinc-900 text-start cursor-pointer ${
                 i === 0 ? 'sm:col-span-2 aspect-[16/9]' : 'aspect-[4/3]'
@@ -259,7 +201,7 @@ export function LocationFacilitiesGalleryReviews() {
               <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/75 to-transparent text-white text-xs sm:text-sm font-medium">
                 {pickLocalized(asset.altText, locale)}
               </div>
-            </button>
+            </motion.button>
           ))}
         </div>
       </section>
