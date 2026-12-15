@@ -1,0 +1,6 @@
+{
+  "name": "Midtown Suites Cairo",
+  "description": "Boutique hotel platform in Downtown Cairo featuring a multilingual public booking website, guest portal, and operations admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
